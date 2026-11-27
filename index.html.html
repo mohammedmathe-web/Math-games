@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معركة السفن – المستوى الإحداثي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a1628; --bg2:#10223d; --card:#152b4b; --line:#2a4570;
+  --txt:#f4f8ff; --mut:#a9bbd6;
+  --x:#ffb347; --y:#4fd1ff; --ok:#51cf66; --bad:#ff6b6b; --gold:#ffd43b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:'Cairo',Tahoma,'Segoe UI',sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 30% 20%,#13305a 0%,var(--bg) 60%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+bdi.num{direction:ltr;unicode-bidi:isolate}
+
+/* header */
+header{height:64px;flex:none;display:flex;align-items:center;gap:14px;padding:0 18px;background:rgba(0,0,0,.25);border-bottom:2px solid var(--line)}
+.brand{font-weight:900;font-size:24px;white-space:nowrap}
+.brand small{font-weight:400;font-size:16px;color:var(--mut);margin-inline-start:8px}
+#steps{display:flex;gap:6px;flex:1;justify-content:center}
+#steps button{white-space:nowrap;background:var(--card);padding:6px 12px;border-radius:999px;font-size:15px;font-weight:700;color:var(--mut);border:2px solid transparent}
+#steps button.on{background:var(--gold);color:#1a1a1a}
+#steps button.done{color:var(--txt);border-color:var(--line)}
+.tools{display:flex;gap:8px}
+.tools button{white-space:nowrap;background:var(--card);padding:6px 12px;border-radius:10px;font-size:18px;font-weight:700;border:2px solid var(--line)}
+#timerBtn.run{background:var(--gold);color:#111}
+#timerBtn.end{background:var(--bad);animation:shake .4s 3}
+
+/* main */
+main{flex:1;min-height:0;display:flex;overflow:hidden}
+.stage{flex:1;display:flex;gap:18px;padding:16px 22px;min-height:0}
+.panel>*{flex-shrink:0}
+.panel{flex:0 0 44%;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding-inline-end:4px}
+.board{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.board svg{height:100%;max-width:100%;overflow:visible}
+h2{margin:0;font-size:36px;font-weight:900;line-height:1.3}
+h2 small{font-size:20px;color:var(--mut);font-weight:700}
+.txt{font-size:32px;font-weight:700;line-height:1.55}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:#2563eb;padding:12px 26px;border-radius:14px;font-size:26px;font-weight:900;box-shadow:0 5px 0 #173d8f;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #173d8f}
+.btn.green{background:#2f9e44;box-shadow:0 5px 0 #1d6b2d}
+.btn.gold{background:var(--gold);color:#222;box-shadow:0 5px 0 #b38f00}
+.btn.red{background:#e03131;box-shadow:0 5px 0 #8f1d1d}
+.btn.ghost{background:var(--card);box-shadow:0 5px 0 #0b1a30;border:2px solid var(--line);font-size:20px;padding:8px 16px}
+.btn.sm{font-size:16px;padding:5px 12px;box-shadow:0 3px 0 #0b1a30}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.cx{color:var(--x)} .cy{color:var(--y)}
+.dots{display:flex;gap:8px}
+.dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--gold)}
+.turn{font-size:28px;font-weight:900;padding:8px 16px;border-radius:14px;background:color-mix(in srgb,var(--c) 25%,transparent);border:3px solid var(--c);align-self:flex-start}
+
+/* ordered pair */
+.pair{font-weight:900;white-space:nowrap}
+.bigpair{font-size:76px;font-weight:900;text-align:center;line-height:1.2;padding-top:22px}
+.bigpair .px,.bigpair .py{position:relative;display:inline-block;min-width:1.1em;text-align:center}
+.bigpair .px::before,.bigpair .py::before{position:absolute;top:-.42em;left:0;right:0;font-size:.3em;font-weight:700}
+.bigpair .px::before{content:'س'} .bigpair .py::before{content:'ص'}
+.px{color:var(--x)} .py{color:var(--y)}
+
+.rule div{font-size:28px;font-weight:700;margin:4px 0}
+.badge{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;font-weight:900;color:#111;margin-inline-end:8px}
+.badge.x{background:var(--x)} .badge.y{background:var(--y)}
+.cap{font-size:28px;font-weight:700;min-height:2.6em;line-height:1.5}
+.cap div{animation:pop .3s}
+
+/* picker */
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick .prow{display:flex;align-items:center;gap:8px}
+.pick .lab{font-size:30px;font-weight:900;width:44px;text-align:center}
+.pick .chips{display:flex;gap:4px;direction:ltr;flex-wrap:nowrap;flex:1;min-width:0}
+.chip{flex:1 1 0;min-width:0;padding:0;height:46px;border-radius:10px;background:var(--bg2);border:2px solid var(--line);font-size:22px;font-weight:900}
+.prow.x .chip.sel{background:var(--x);color:#111;border-color:#fff}
+.prow.y .chip.sel{background:var(--y);color:#111;border-color:#fff}
+.prow.locked{opacity:.3;pointer-events:none}
+
+/* options */
+.opts{display:flex;gap:12px;flex-wrap:wrap}
+.opt{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:10px 22px;font-size:40px;font-weight:900}
+.opt.ok{border-color:var(--ok);background:#1d4d2a}
+.opt.bad{border-color:var(--bad);background:#5a1f24}
+.opt.small{font-size:26px;padding:10px 18px}
+.fb{font-size:34px;font-weight:900;min-height:1.5em}
+.fb.ok{color:var(--ok)} .fb.bad{color:var(--bad)}
+
+/* footer scores */
+footer{height:96px;flex:none;overflow:hidden;display:flex;gap:12px;justify-content:center;align-items:center;padding:0 16px;background:rgba(0,0,0,.3);border-top:2px solid var(--line)}
+.team{display:flex;align-items:center;gap:8px;background:var(--card);border:3px solid var(--line);border-radius:16px;padding:6px 10px;flex:0 1 300px;min-width:0;height:72px;position:relative;cursor:pointer}
+.team.active{border-color:var(--c);box-shadow:0 0 22px var(--c)}
+.team.active::after{content:'🎯';position:absolute;top:-18px;right:12px;font-size:26px}
+.team .tn{flex:1;min-width:0;font-size:22px;font-weight:900;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .ts{font-size:38px;font-weight:900;min-width:44px;text-align:center}
+.team .adj{flex:none}
+footer.many .team .tn{font-size:18px;white-space:normal;line-height:1.15;overflow:visible} footer.many .team{padding:4px 6px;gap:5px} footer.many .team .ts{font-size:32px} footer.many .team .adj{width:28px;height:28px;font-size:16px} footer.many{gap:8px}
+.team .adj{width:34px;height:34px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);font-size:20px;font-weight:900;color:var(--mut)}
+.floatpt{position:fixed;font-size:46px;font-weight:900;color:var(--gold);pointer-events:none;animation:floatUp 1.1s forwards;z-index:50}
+
+/* start */
+.start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:min(18px,2vh);text-align:center;overflow-y:auto;padding:min(16px,2vh) 10px}
+.start .logo{font-size:min(90px,11vh);line-height:1.15}
+.start h1{line-height:1.2;font-size:min(72px,9vh);margin:0;font-weight:900}
+.start .sub{font-size:min(30px,4vh);color:var(--mut)}
+.names{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.names input{font-family:inherit;font-size:24px;font-weight:700;padding:10px 14px;border-radius:12px;border:3px solid var(--c);background:var(--bg2);color:var(--txt);width:240px;text-align:center}
+.cnt button{width:64px;height:64px;font-size:30px;font-weight:900;border-radius:14px;background:var(--card);border:2px solid var(--line)}
+.cnt button.on{background:var(--gold);color:#111}
+.sign{color:var(--mut);font-size:18px}
+
+/* svg */
+svg.grid{direction:ltr;user-select:none}
+svg.grid text,svg.grid line{pointer-events:none}
+svg text{font-family:'Cairo',Tahoma,sans-serif;font-weight:700}
+.emo{font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+.hitpt{fill:transparent;cursor:pointer}
+.hitpt:hover{fill:rgba(255,212,59,.35);stroke:var(--gold);stroke-width:3}
+.qrect{cursor:pointer;transition:fill .2s}
+.qrect.click:hover{fill:rgba(255,212,59,.25)}
+.pulse{animation:pulse 1s infinite alternate;transform-box:fill-box;transform-origin:center}
+.fadein{animation:fade .6s both}
+
+/* modal / toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:60}
+.modal.hidden{display:none}
+.modal .box{background:var(--bg2);border:3px solid var(--gold);border-radius:20px;padding:28px 36px;text-align:center;max-width:640px}
+.modal p{font-size:30px;font-weight:900;margin:0 0 18px}
+#toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--gold);color:#111;font-size:28px;font-weight:900;padding:10px 26px;border-radius:14px;z-index:70;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.summary .card{font-size:24px;font-weight:700}
+.podium{font-size:30px;font-weight:900;line-height:1.7}
+.confetti{position:fixed;top:-20px;width:12px;height:18px;z-index:40;animation:fall linear forwards;pointer-events:none}
+
+@media (max-width:1320px){
+  .brand small{display:none} .brand{font-size:20px}
+  header{gap:8px;padding:0 10px}
+  #steps{gap:4px} #steps button{padding:5px 8px;font-size:13px}
+  .tools button{padding:5px 8px;font-size:16px}
+  .tools .lbl{display:none}
+  .stage{padding:10px 12px;gap:10px} .panel{flex-basis:50%}
+  h2{font-size:28px} .turn{font-size:20px;padding:6px 12px}
+  .txt{font-size:26px} .bigpair{font-size:56px}
+  #bp{font-size:44px!important} .chip{height:40px;font-size:19px}
+  .btn{font-size:22px;padding:10px 20px} .rule div,.cap{font-size:23px}
+  .opt{font-size:32px} .fb{font-size:26px}
+}
+@media (max-height:680px){
+  header{height:52px} footer{height:72px}
+  .team{padding:3px 10px;height:58px} .team .ts{font-size:30px} .team .tn{font-size:19px}
+  .stage{padding:8px 12px;gap:10px} .panel{gap:7px}
+  h2{font-size:26px} .turn{font-size:19px;padding:4px 10px}
+  .txt{font-size:22px} .bigpair{font-size:46px;padding-top:14px}
+  #bp{font-size:38px!important} .chip{height:34px;font-size:17px}
+  .btn{font-size:20px;padding:7px 16px} .rule div,.cap{font-size:20px}
+  .badge{width:32px;height:32px} .opt{font-size:28px;padding:6px 16px} .opt.small{font-size:20px}
+  .fb{font-size:22px} .card{padding:8px 12px}
+  .hint{display:none}
+}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.35)}}
+@keyframes floatUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-90px);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">⚓ المستوى الإحداثي <small>بند ٤-١ · الصف السادس</small></div>
+  <nav id="steps"></nav>
+  <div class="tools">
+    <button id="timerBtn" title="مؤقت ٣٠ ثانية">⏱ ٣٠</button>
+    <button id="sndBtn" title="الصوت">🔊</button>
+    <button id="fsBtn" title="ملء الشاشة">⛶</button>
+    <button id="restartBtn" title="إعادة اللعبة من البداية">↺<span class="lbl"> من جديد</span></button>
+  </div>
+</header>
+<main id="main"></main>
+<footer id="scores"></footer>
+<div id="modal" class="modal hidden"><div class="box"><p id="modalText"></p><div id="modalBtns" class="row" style="justify-content:center"></div></div></div>
+<div id="toast"></div>
+
+<script>
+/* ========== أدوات عامة ========== */
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const AR='٠١٢٣٤٥٦٧٨٩';
+/* الإشارة السالبة قبل العدد بقراءة العربية (على يمينه) */
+const ar=n=>String(Math.abs(n)).replace(/\d/g,d=>AR[d])+(n<0?'⁻':'');
+const num=n=>`<bdi class="num" dir="ltr">${ar(n)}</bdi>`;
+const pairHTML=(x,y)=>`<span class="pair">(<span class="px">${x===null?'؟':num(x)}</span> ، <span class="py">${y===null?'؟':num(y)}</span>)</span>`;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function S(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function T(parent,x,y,txt,attrs={}){const t=S('text',Object.assign({x,y,'text-anchor':'middle','dominant-baseline':'central',direction:'ltr'},attrs),parent);t.textContent=txt;return t}
+function tween(ms,fn){return new Promise(res=>{const t0=performance.now();function f(t){const p=Math.min(1,(t-t0)/ms);fn(p);p<1?requestAnimationFrame(f):res()}requestAnimationFrame(f)})}
+function where(x,y){if(x===0&&y===0)return'origin';if(y===0)return'xaxis';if(x===0)return'yaxis';if(x>0&&y>0)return'q1';if(x<0&&y>0)return'q2';if(x<0&&y<0)return'q3';return'q4'}
+const WN={q1:'الربع الأول',q2:'الربع الثاني',q3:'الربع الثالث',q4:'الربع الرابع',xaxis:'المحور السيني (س)',yaxis:'المحور الصادي (ص)',origin:'نقطة الأصل'};
+function toast(msg,ms=1800){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),ms)}
+function modal(text,btns){$('#modalText').textContent=text;const b=$('#modalBtns');b.innerHTML='';btns.forEach(o=>{const e=document.createElement('button');e.className='btn '+(o.cls||'');e.textContent=o.label;e.onclick=()=>{$('#modal').classList.add('hidden');o.fn&&o.fn()};b.appendChild(e)});$('#modal').classList.remove('hidden')}
+
+/* ========== الصوت ========== */
+let AC=null,soundOn=true;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',vol=.18,when=0){const c=ac();if(!c||!soundOn)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;const t=c.currentTime+when;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,freq,vol=.35){const c=ac();if(!c||!soundOn)return;const b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=c.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(c.destination);s.start()}
+const SFX={
+  ok(){tone(660,.12);tone(880,.22,'sine',.18,.12)},
+  bad(){tone(220,.25,'square',.06);tone(180,.3,'square',.06,.15)},
+  step(){tone(560,.06,'triangle',.1)},
+  boom(){noise(.7,900,.5);tone(90,.4,'sawtooth',.12)},
+  splash(){noise(.5,2500,.18)},
+  win(){[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.16,i*.13))},
+  tick(){tone(1000,.05,'square',.04)}
+};
+
+/* ========== الحالة العامة ========== */
+const COLORS=['#ff6b6b','#4dabf7','#51cf66','#fcc419'];
+const DEF_NAMES=['فريق القرش 🦈','فريق الدلفين 🐬','فريق الأخطبوط 🐙','فريق الحوت 🐋'];
+let teams=[],turn=0,stage=0,busy=false,teamCount=2,savedNames=DEF_NAMES.slice();
+const STAGES=['البداية','١ خريطة البحر','٢ تحريك السفينة','٣ تدريب الرادار','٤ معركة السفن','الختام'];
+const RENDER=[sStart,sMap,sWalk,sDrill,sBattle,sEnd];
+let maxStage=0;
+
+function go(n){stage=n;maxStage=Math.max(maxStage,n);busy=false;renderSteps();$('#main').innerHTML='';RENDER[n]();renderScores()}
+function renderSteps(){const nav=$('#steps');nav.innerHTML='';STAGES.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.className=i===stage?'on':(i<=maxStage?'done':'');b.onclick=()=>{if(stage===0&&!teams.length)return;if(i===0&&teams.length){askRestart();return}go(i)};nav.appendChild(b)})}
+function renderScores(){const f=$('#scores');if(!teams.length||stage===0){f.style.display='none';return}f.style.display='flex';f.classList.toggle('many',teams.length>2);f.innerHTML='';teams.forEach((t,i)=>{const d=document.createElement('div');d.className='team'+(i===turn?' active':'');d.style.setProperty('--c',t.color);d.innerHTML=`<button class="adj" data-d="1" title="تصحيح الدرجة">＋</button><div class="tn" title="${t.name}">${teams.length>2?t.name.replace(/^فريق\s+/,''):t.name}</div><div class="ts">${num(t.score)}</div><button class="adj" data-d="-1" title="تصحيح الدرجة">－</button>`;d.onclick=e=>{const a=e.target.closest('.adj');if(a){t.score=Math.max(0,t.score+(+a.dataset.d));renderScores();return}turn=i;renderScores();refreshTurn()};f.appendChild(d)})}
+function addPts(i,p){teams[i].score+=p;renderScores();const el=$('#scores').children[i];if(el){const r=el.getBoundingClientRect();const s=document.createElement('div');s.className='floatpt';s.innerHTML='+'+num(p);s.style.left=(r.left+r.width/2-20)+'px';s.style.top=(r.top-30)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1200)}}
+function nextTurn(){turn=(turn+1)%teams.length;renderScores();refreshTurn()}
+let refreshTurn=()=>{};
+function turnHTML(){const t=teams[turn];return `<div class="turn" id="turnBox" style="--c:${t.color}">🎯 دور: ${t.name}</div>`}
+function updTurnBox(){const b=$('#turnBox');if(b){const t=teams[turn];b.style.setProperty('--c',t.color);b.textContent='🎯 دور: '+t.name}}
+function askRestart(){modal('هل تريد إعادة اللعبة من البداية؟ ستُصفَّر نقاط جميع الفرق.',[{label:'نعم، من البداية',cls:'red',fn:()=>{teams=[];turn=0;maxStage=0;go(0)}},{label:'إلغاء',cls:'ghost'}])}
+
+/* ========== المستوى الإحداثي (SVG) ========== */
+let gid=0;
+function Grid(R){
+  const s=50,pad=1.95,W=(2*R+2*pad)*s,c=W/2;gid++;
+  const svg=S('svg',{viewBox:`0 0 ${W} ${W}`,class:'grid'});
+  const g={svg,R,s,c,P:(x,y)=>[c+x*s,c-y*s],id:gid};
+  const defs=S('defs',{},svg);
+  [['x','#ffb347'],['y','#4fd1ff']].forEach(([k,col])=>{const m=S('marker',{id:`m${k}${gid}`,viewBox:'0 0 10 10',refX:5,refY:5,markerWidth:4,markerHeight:4,orient:'auto-start-reverse'},defs);S('path',{d:'M0,0 L10,5 L0,10 z',fill:col},m)});
+  /* خلفية البحر: لون أفتح من خلفية الصفحة ليظهر في البروجكتور */
+  const sea=S('rect',{x:c-(R+.5)*s,y:c-(R+.5)*s,width:(2*R+1)*s,height:(2*R+1)*s,rx:14,fill:'#1d5a8f',stroke:'#7fc8ff','stroke-width':3},svg);
+  g.quad=S('g',{},svg);g.lines=S('g',{},svg);g.ax=S('g',{},svg);g.lab=S('g',{},svg);g.marks=S('g',{},svg);g.hit=S('g',{},svg);g.top=S('g',{},svg);
+  // خطوط الشبكة
+  for(let i=-R;i<=R;i++){
+    const [a]=g.P(i,0),[,b]=g.P(0,i);
+    S('line',{x1:a,y1:c-R*s,x2:a,y2:c+R*s,stroke:'rgba(220,240,255,.55)','stroke-width':2},g.lines);
+    S('line',{x1:c-R*s,y1:b,x2:c+R*s,y2:b,stroke:'rgba(220,240,255,.55)','stroke-width':2},g.lines);
+  }
+  g.drawX=async(anim)=>{
+    const [x1]=g.P(-R-.7,0),[x2]=g.P(R+.7,0);
+    S('line',{x1,y1:c,x2,y2:c,stroke:'#0a1628','stroke-width':10},g.ax);
+    const L=S('line',{x1,y1:c,x2,y2:c,stroke:'#ffb347','stroke-width':5,'marker-start':`url(#mx${gid})`,'marker-end':`url(#mx${gid})`},g.ax);
+    if(anim){const len=x2-x1;L.setAttribute('stroke-dasharray',len);await tween(900,p=>L.setAttribute('stroke-dashoffset',len*(1-p)));L.removeAttribute('stroke-dasharray')}
+    T(g.lab,x2+30,c-4,'س',{fill:'#ffb347','font-size':38,'font-weight':900});
+    for(let i=-R;i<=R;i++)if(i)T(g.lab,g.P(i,0)[0],c+30,ar(i),{fill:'#ffd59a','font-size':24,class:'xl',direction:'ltr',style:'paint-order:stroke;stroke:#0a1628;stroke-width:6px'});
+  };
+  g.drawY=async(anim)=>{
+    const [,y1]=g.P(0,R+.7),[,y2]=g.P(0,-R-.7);
+    S('line',{x1:c,y1,x2:c,y2,stroke:'#0a1628','stroke-width':10},g.ax);
+    const L=S('line',{x1:c,y1,x2:c,y2,stroke:'#4fd1ff','stroke-width':5,'marker-start':`url(#my${gid})`,'marker-end':`url(#my${gid})`},g.ax);
+    if(anim){const len=y2-y1;L.setAttribute('stroke-dasharray',len);await tween(900,p=>L.setAttribute('stroke-dashoffset',len*(1-p)));L.removeAttribute('stroke-dasharray')}
+    T(g.lab,c,y1-28,'ص',{fill:'#4fd1ff','font-size':38,'font-weight':900});
+    for(let i=-R;i<=R;i++)if(i)T(g.lab,c-26,g.P(0,i)[1],ar(i),{fill:'#a8e9ff','font-size':24,direction:'ltr',style:'paint-order:stroke;stroke:#0a1628;stroke-width:6px'});
+  };
+  g.origin=(big)=>{T(g.lab,c-20,c+26,'٠',{fill:'#fff','font-size':22,style:'paint-order:stroke;stroke:#0a1628;stroke-width:6px'});if(big){const d=S('circle',{cx:c,cy:c,r:10,fill:'#ffd43b',class:'pulse'},g.top);T(g.top,c+70,c-34,'نقطة الأصل',{fill:'#ffd43b','font-size':26,class:'fadein'});T(g.top,c+70,c-6,'(٠ ، ٠)',{fill:'#ffd43b','font-size':22,class:'fadein'})}};
+  g.quads=(corner=false)=>{
+    g.Q={};const cols={q1:'rgba(81,207,102,.38)',q2:'rgba(130,200,255,.38)',q3:'rgba(220,120,245,.38)',q4:'rgba(255,160,60,.40)'};
+    const def={q1:[0,-R*s],q2:[-R*s,-R*s],q3:[-R*s,0],q4:[0,0]};
+    const nm={q1:'الأول',q2:'الثاني',q3:'الثالث',q4:'الرابع'};
+    for(const q in def){const [dx,dy]=def[q];const r=S('rect',{x:c+dx,y:c+dy,width:R*s,height:R*s,fill:'transparent',class:'qrect','data-q':q},g.quad);r.dataset.col=cols[q];
+      const lab=S('g',{opacity:0},g.quad);
+      if(corner){const sx=(q==='q1'||q==='q4')?1:-1,sy=(q==='q1'||q==='q2')?1:-1;
+        T(lab,c+sx*(R-1.5)*s,c-sy*(R-.5)*s,'الربع '+nm[q],{fill:'#fff','font-size':24,'font-weight':900,style:'paint-order:stroke;stroke:#0a1628;stroke-width:6px'})}
+      else{const cx=c+dx+R*s/2,cy=c+dy+R*s/2;
+      T(lab,cx,cy-22,'الربع',{fill:'#fff','font-size':30});T(lab,cx,cy+22,nm[q],{fill:'#fff','font-size':38,'font-weight':900})}
+      g.Q[q]={rect:r,lab}}
+  };
+  g.showQ=(q,on=true)=>{const o=g.Q[q];o.rect.setAttribute('fill',on?o.rect.dataset.col:'transparent');o.lab.setAttribute('opacity',on?1:0)};
+  g.flashQ=(q,col)=>{const o=g.Q[q];o.rect.setAttribute('fill',col)};
+  g.clickPoints=(cb)=>{g.hit.innerHTML='';for(let x=-R;x<=R;x++)for(let y=-R;y<=R;y++){const [a,b]=g.P(x,y);const h=S('circle',{cx:a,cy:b,r:s*.42,class:'hitpt'},g.hit);h.onclick=()=>cb(x,y)}};
+  g.emoji=(x,y,e,size=.9,layer=g.marks)=>{const [a,b]=g.P(x,y);const t=T(layer,a,b+2,e,{'font-size':s*size,class:'emo'});return t};
+  g.dot=(x,y,col='#ffd43b',label=true)=>{const [a,b]=g.P(x,y);S('circle',{cx:a,cy:b,r:11,fill:col,stroke:'#fff','stroke-width':3,class:'fadein'},g.marks);
+    if(label){/* الترتيب كما في الكتاب: السيني يمين والصادي يسار */
+      const st={'font-size':26,class:'fadein',style:'paint-order:stroke;stroke:#0a1628;stroke-width:6px'};
+      const yy=y<0?b+34:b-32;/* بعيداً عن مسار السفينة */T(g.marks,a-64,yy,'(',Object.assign({fill:'#fff'},st));T(g.marks,a-34,yy,ar(y),Object.assign({fill:'#4fd1ff'},st));
+      T(g.marks,a,yy,'،',Object.assign({fill:'#fff'},st));T(g.marks,a+34,yy,ar(x),Object.assign({fill:'#ffb347'},st));T(g.marks,a+64,yy,')',Object.assign({fill:'#fff'},st))}};
+  return g;
+}
+
+/* تحريك السفينة من نقطة الأصل: أولاً على س ثم على ص */
+async function walk(g,x,y,{unit=420,onStep=null,emoji='⛵',keep=false,dot=true}={}){
+  const layer=S('g',{},g.marks);
+  const ship=T(g.top,...g.P(0,0),emoji,{'font-size':g.s*1.05,class:'emo'});
+  const put=(px,py)=>{const [a,b]=g.P(px,py);ship.setAttribute('x',a);ship.setAttribute('y',b-6)};
+  put(0,0);await sleep(unit*.5);
+  const sx=Math.sign(x),sy=Math.sign(y);
+  const lx=S('line',{x1:g.c,y1:g.c,x2:g.c,y2:g.c,stroke:'#ffb347','stroke-width':8,'stroke-linecap':'round',opacity:.9},layer);
+  onStep&&onStep('x',0);
+  for(let i=1;i<=Math.abs(x);i++){
+    await tween(unit,p=>{const xx=(i-1+p)*sx;put(xx,0);lx.setAttribute('x2',g.P(xx,0)[0])});
+    SFX.step();const [a,b]=g.P(i*sx,0);S('circle',{cx:a,cy:b-36,r:16,fill:'#ffb347'},layer);T(layer,a,b-35,ar(i),{'font-size':20,fill:'#111','font-weight':900});
+    onStep&&onStep('x',i);
+  }
+  const [bx,by]=g.P(x,0);
+  const ly=S('line',{x1:bx,y1:by,x2:bx,y2:by,stroke:'#4fd1ff','stroke-width':8,'stroke-linecap':'round',opacity:.9},layer);layer.insertBefore(ly,layer.firstChild);
+  await sleep(unit*.4);onStep&&onStep('y',0);
+  for(let i=1;i<=Math.abs(y);i++){
+    await tween(unit,p=>{const yy=(i-1+p)*sy;put(x,yy);ly.setAttribute('y2',g.P(x,yy)[1])});
+    SFX.step();const [a,b]=g.P(x,i*sy);S('circle',{cx:a+(x>=0?40:-40),cy:b,r:16,fill:'#4fd1ff'},layer);T(layer,a+(x>=0?40:-40),b+1,ar(i),{'font-size':20,fill:'#111','font-weight':900});
+    onStep&&onStep('y',i);
+  }
+  if(!keep)ship.remove();
+  if(dot)g.dot(x,y);
+  return {layer,ship};
+}
+const dirX=x=>x>0?`${num(x)} خطوات إلى اليمين ➡️`:x<0?`${num(Math.abs(x))} خطوات إلى اليسار ⬅️`:'لا نتحرك (٠) ✋';
+const dirY=y=>y>0?`${num(y)} خطوات إلى الأعلى ⬆️`:y<0?`${num(Math.abs(y))} خطوات إلى الأسفل ⬇️`:'لا نتحرك (٠) ✋';
+
+/* لوحة اختيار الزوج المرتب: أولاً س ثم ص */
+function Picker(R,onChange){
+  const el=document.createElement('div');el.className='pick';
+  const st={x:null,y:null};
+  const mk=(axis)=>{const row=document.createElement('div');row.className='prow '+axis+(axis==='y'?' locked':'');
+    row.innerHTML=`<span class="lab ${axis==='x'?'cx':'cy'}">${axis==='x'?'س':'ص'}</span><div class="chips"></div>`;
+    const ch=row.querySelector('.chips');
+    for(let i=-R;i<=R;i++){const b=document.createElement('button');b.className='chip';b.innerHTML=num(i);b.onclick=()=>{st[axis]=i;ch.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));b.classList.add('sel');if(axis==='x')el.querySelector('.prow.y').classList.remove('locked');SFX.tick();onChange({...st})};ch.appendChild(b)}
+    return row};
+  el.appendChild(mk('x'));el.appendChild(mk('y'));
+  el.reset=()=>{st.x=st.y=null;el.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));el.querySelector('.prow.y').classList.add('locked');onChange({...st})};
+  return el;
+}
+
+/* ========== ٠) البداية ========== */
+function sStart(){
+  const m=$('#main');
+  m.innerHTML=`<div class="start">
+    <div class="emo logo">🚢⚓🏴‍☠️</div>
+    <h1>معركة السفن</h1>
+    <div class="sub">نتعلّم <b class="cy">المستوى الإحداثي</b> ونُغرق أسطول القراصنة!</div>
+    <div class="row cnt" style="justify-content:center"><span style="font-size:26px;font-weight:700">عدد الفرق:</span>${[2,3,4].map(n=>`<button data-n="${n}" class="${n===teamCount?'on':''}">${num(n)}</button>`).join('')}</div>
+    <div class="names" id="names"></div>
+    <button class="btn gold" id="startBtn" style="font-size:min(34px,4.5vh);padding:min(14px,1.6vh) 40px">ابدأ الرحلة 🚢</button>
+    <div class="sign">إعداد: أ. محمد العنزي</div>
+  </div>`;
+  const drawNames=()=>{const n=$('#names');n.innerHTML='';for(let i=0;i<teamCount;i++){const inp=document.createElement('input');inp.value=savedNames[i];inp.style.setProperty('--c',COLORS[i]);inp.oninput=()=>savedNames[i]=inp.value;n.appendChild(inp)}};
+  drawNames();
+  m.querySelectorAll('.cnt button').forEach(b=>b.onclick=()=>{teamCount=+b.dataset.n;m.querySelectorAll('.cnt button').forEach(x=>x.classList.toggle('on',x===b));drawNames()});
+  $('#startBtn').onclick=()=>{ac();teams=[];for(let i=0;i<teamCount;i++)teams.push({name:savedNames[i]||('فريق '+ar(i+1)),color:COLORS[i],score:0});turn=0;go(1)};
+}
+
+/* ========== ١) خريطة البحر ========== */
+function sMap(){
+  const R=6;
+  const steps=[
+    {t:'هذه خريطة البحر 🌊<br>اسمها: <b class="cy">المستوى الإحداثي</b>',f:async g=>{}},
+    {t:'الخط الأفقي ↔️<br>اسمه: <b class="cx">المحور السيني (س)</b>',f:async(g,a)=>{await g.drawX(a)}},
+    {t:'الخط الرأسي ↕️<br>اسمه: <b class="cy">المحور الصادي (ص)</b>',f:async(g,a)=>{await g.drawY(a)}},
+    {t:'يتقاطعان في <b style="color:var(--gold)">نقطة الأصل</b><br>(٠ ، ٠)',f:async(g,a)=>{g.origin(a)}},
+    {t:'على المحور <b class="cx">س</b>:<br>يمين ← <b style="color:var(--ok)">موجب ➕</b><br>يسار ← <b style="color:var(--bad)">سالب ➖</b>',f:async(g,a)=>{const c=g.c;T(g.top,...g.P(R-1.5,.7),'➕ موجب',{fill:'#51cf66','font-size':26,class:'fadein'});T(g.top,...g.P(-R+1.5,.7),'➖ سالب',{fill:'#ff6b6b','font-size':26,class:'fadein'})}},
+    {t:'على المحور <b class="cy">ص</b>:<br>أعلى ← <b style="color:var(--ok)">موجب ➕</b><br>أسفل ← <b style="color:var(--bad)">سالب ➖</b>',f:async(g,a)=>{T(g.top,...g.P(1.5,R-.5),'➕ موجب',{fill:'#51cf66','font-size':26,class:'fadein'});T(g.top,...g.P(1.5,-R+.5),'➖ سالب',{fill:'#ff6b6b','font-size':26,class:'fadein'})}},
+    {t:'المحوران يقسمان البحر<br>إلى <b style="color:var(--gold)">٤ أرباع</b><br><span style="font-size:24px;color:var(--mut)">نبدأ من الأعلى يميناً ونلفّ عكس عقارب الساعة ↺</span>',f:async(g,a)=>{g.quads();for(const q of['q1','q2','q3','q4']){g.showQ(q);if(a){SFX.tick();await sleep(700)}}}},
+  ];
+  let i=0;
+  const m=$('#main');
+  m.innerHTML=`<div class="stage"><section class="panel">
+      <h2>🗺️ خريطة البحر</h2>
+      <div class="dots" id="dots">${steps.map(()=>'<i></i>').join('')}<i></i></div>
+      <div class="card txt" id="stTxt" style="min-height:230px"></div>
+      <div class="row"><button class="btn ghost" id="prev">→ السابق</button><button class="btn" id="next">التالي ←</button></div>
+      <div id="quiz"></div>
+    </section><section class="board" id="board"></section></div>`;
+  let g;
+  async function show(k,anim=true){
+    busy=true;i=k;$('#board').innerHTML='';g=Grid(R);$('#board').appendChild(g.svg);
+    for(let j=0;j<=k;j++)await steps[j].f(g,anim&&j===k);
+    $('#stTxt').innerHTML=steps[k].t;
+    [...$('#dots').children].forEach((d,j)=>d.classList.toggle('on',j<=k));
+    $('#prev').disabled=k===0;$('#quiz').innerHTML='';
+    $('#next').textContent=k===steps.length-1?'🎯 تحدٍّ: الأرباع':'التالي ←';
+    busy=false;
+  }
+  $('#prev').onclick=()=>{if(!busy&&i>0)show(i-1,false)};
+  $('#next').onclick=()=>{if(busy)return;if(i<steps.length-1)show(i+1);else quadQuiz()};
+  refreshTurn=updTurnBox;
+  show(0);
+
+  function quadQuiz(){
+    [...$('#dots').children].forEach(d=>d.classList.add('on'));
+    const qs=shuffle(['q1','q2','q3','q4']);let n=0;
+    $('#next').style.display='none';$('#prev').style.display='none';
+    ['q1','q2','q3','q4'].forEach(q=>g.showQ(q,false));
+    function ask(){
+      if(n>=qs.length){$('#stTxt').innerHTML='أحسنتم! 🌟<br>عرفتم الأرباع الأربعة';['q1','q2','q3','q4'].forEach(q=>g.showQ(q));
+        $('#quiz').innerHTML='<button class="btn gold" id="toWalk">المرحلة التالية: تحريك السفينة ⛵</button>';$('#toWalk').onclick=()=>go(2);return}
+      const q=qs[n];
+      $('#stTxt').innerHTML=`${turnHTML()}<div style="margin-top:12px">اضغط على:<br><b style="color:var(--gold);font-size:44px">${WN[q]}</b></div>`;
+      $('#quiz').innerHTML='<div class="fb" id="fb"></div>';
+      Object.values(g.Q).forEach(o=>{o.rect.classList.add('click');o.rect.onclick=async()=>{
+        if(busy)return;busy=true;const pick=o.rect.dataset.q;
+        if(pick===q){SFX.ok();g.showQ(q);$('#fb').className='fb ok';$('#fb').textContent='✅ صحيح! +١';addPts(turn,1)}
+        else{SFX.bad();g.flashQ(pick,'rgba(255,107,107,.45)');$('#fb').className='fb bad';$('#fb').textContent='❌ ليس هذا… انظر أين هو';await sleep(700);g.flashQ(pick,'transparent');g.showQ(q)}
+        await sleep(1400);g.showQ(q,false);n++;nextTurn();busy=false;ask()}});
+    }
+    ask();
+  }
+}
+
+/* ========== ٢) تحريك السفينة ========== */
+function sWalk(){
+  const R=6;
+  const demos=[[2,4],[-4,5],[5,3],[-5,-3],[2,-3],[0,-4],[3,0]];
+  let di=0,cur=demos[0];
+  const m=$('#main');
+  m.innerHTML=`<div class="stage"><section class="panel">
+    <h2>⛵ كيف تصل السفينة إلى النقطة؟</h2>
+    <div class="card rule"><div><span class="badge x">١</span>أولاً نتحرك على <b class="cx">س</b> (يمين / يسار)</div><div><span class="badge y">٢</span>ثانياً نتحرك على <b class="cy">ص</b> (أعلى / أسفل)</div></div>
+    <div class="bigpair" id="bp"></div>
+    <div class="row"><button class="btn green" id="goB">⛵ حرّك السفينة</button><button class="btn ghost" id="nxB">🔄 مثال آخر</button><button class="btn ghost" id="ownB">✋ اختر نقطة</button></div>
+    <div id="own" style="display:none"></div>
+    <div class="cap" id="cap"></div>
+    <div class="row" style="margin-top:auto"><button class="btn gold" id="toDrill">المرحلة التالية: تدريب الرادار 📡</button></div>
+  </section><section class="board" id="board"></section></div>`;
+  let g;
+  function fresh(){$('#board').innerHTML='';g=Grid(R);$('#board').appendChild(g.svg);g.drawX();g.drawY();g.origin();g.quads(true);}
+  function setCur(p){cur=p;$('#bp').innerHTML=pairHTML(p[0],p[1]);$('#cap').innerHTML='';fresh()}
+  setCur(cur);
+  $('#goB').onclick=async()=>{if(busy||cur[0]===null||cur[1]===null)return;busy=true;fresh();const [x,y]=cur;const cap=$('#cap');cap.innerHTML='';
+    await walk(g,x,y,{onStep:(ax,i)=>{if(i===0){const d=document.createElement('div');d.innerHTML=ax==='x'?`<span class="badge x">١</span>على <b class="cx">س</b>: ${dirX(x)}`:`<span class="badge y">٢</span>على <b class="cy">ص</b>: ${dirY(y)}`;cap.appendChild(d)}}});
+    const w=where(x,y);if(w.startsWith('q'))g.showQ(w);
+    SFX.ok();const d=document.createElement('div');d.id='arrived';d.innerHTML=`📍 وصلنا! النقطة تقع في: <b style="color:var(--gold)">${WN[w]}</b>`;cap.appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});busy=false};
+  $('#nxB').onclick=()=>{if(busy)return;di=(di+1)%demos.length;$('#own').style.display='none';setCur(demos[di])};
+  const pk=Picker(R,st=>{cur=[st.x,st.y];$('#bp').innerHTML=pairHTML(st.x,st.y);$('#cap').innerHTML=''});
+  $('#own').appendChild(pk);
+  $('#ownB').onclick=()=>{if(busy)return;const o=$('#own');o.style.display=o.style.display==='none'?'block':'none';if(o.style.display==='block'){pk.reset();fresh()}};
+  $('#toDrill').onclick=()=>{if(!busy)go(3)};
+  refreshTurn=()=>{};
+}
+
+/* ========== ٣) تدريب الرادار ========== */
+const BOOK=[[-4,5],[-5,-3],[2,-3],[3,4],[0,2],[2,0],[5,3],[0,-4],[2,4],[-3,2]];
+function genDrill(n){
+  const types=['read','plot','where','read','plot','where','plot','where'];
+  const pool=shuffle(BOOK.slice());
+  while(pool.length<n){const p=[rnd(-5,5),rnd(-5,5)];if(!(p[0]===0&&p[1]===0)&&!pool.some(q=>q[0]===p[0]&&q[1]===p[1]))pool.push(p)}
+  return types.slice(0,n).map((t,i)=>({type:t,p:pool[i]}));
+}
+function readOpts(x,y,R){const out=[[x,y]];for(const c of shuffle([[y,x],[-x,y],[x,-y],[-x,-y],[y,-x]])){if(out.length>=3)break;if(Math.abs(c[0])>R||Math.abs(c[1])>R)continue;if(!out.some(o=>o[0]===c[0]&&o[1]===c[1]))out.push(c)}
+  let k=1;while(out.length<3){const c=[x+k,y];if(Math.abs(c[0])<=R&&!out.some(o=>o[0]===c[0]&&o[1]===c[1]))out.push(c);k=k>0?-k:-k+1}return shuffle(out)}
+function sDrill(){
+  const R=6,N=8;let qs=genDrill(N),n=0,g;
+  const m=$('#main');
+  m.innerHTML=`<div class="stage"><section class="panel">
+    <h2>📡 تدريب الرادار <small id="qn"></small></h2>
+    <div id="tb"></div>
+    <div class="card txt" id="q"></div>
+    <div id="ans"></div>
+    <div class="fb" id="fb"></div>
+    <div class="row" id="ctl"></div>
+  </section><section class="board" id="board"></section></div>`;
+  refreshTurn=updTurnBox;
+  function fresh(){$('#board').innerHTML='';g=Grid(R);$('#board').appendChild(g.svg);g.drawX();g.drawY();g.origin();g.quads(true);}
+  function done(ok,pts=1){busy=true;if(ok){SFX.ok();$('#fb').className='fb ok';$('#fb').innerHTML='✅ أحسنت! +'+num(pts);addPts(turn,pts)}else{SFX.bad();$('#fb').className='fb bad';$('#fb').textContent='❌ ليست صحيحة… شاهد الطريق الصحيح 👀'}}
+  function after(){busy=false;$('#ctl').innerHTML=n<N-1?'<button class="btn" id="nq">السؤال التالي ←</button>':'<button class="btn gold" id="nq">انتهى التدريب 🎉</button>';$('#nq').onclick=()=>{if(busy)return;n++;nextTurn();ask()}}
+  function ask(){
+    if(n>=N){$('#tb').innerHTML='';$('#qn').textContent='';$('#q').innerHTML='أحسنتم يا بحّارة! 🌟<br>جاهزون للمعركة؟';$('#ans').innerHTML='';$('#fb').textContent='';
+      $('#ctl').innerHTML='<button class="btn red" id="toB">⚔️ إلى معركة السفن</button><button class="btn ghost" id="again">🔁 جولة تدريب أخرى</button>';
+      $('#toB').onclick=()=>go(4);$('#again').onclick=()=>{qs=genDrill(N);n=0;ask()};return}
+    fresh();busy=false;
+    const {type,p:[x,y]}=qs[n];
+    $('#qn').innerHTML=`سؤال ${num(n+1)} من ${num(N)}`;$('#tb').innerHTML=turnHTML();$('#fb').textContent='';$('#ctl').innerHTML='';$('#ans').innerHTML='';
+    if(type==='read'){
+      $('#q').innerHTML='🚢 أين السفينة؟<br>اختر <b style="color:var(--gold)">الزوج المرتب</b> الصحيح';
+      g.emoji(x,y,'🚢',1);
+      const box=document.createElement('div');box.className='opts';
+      readOpts(x,y,R).forEach(([a,b])=>{const o=document.createElement('button');o.className='opt';o.innerHTML=pairHTML(a,b);o.onclick=async()=>{if(busy)return;const ok=a===x&&b===y;o.classList.add(ok?'ok':'bad');
+        done(ok);g.marks.innerHTML='';await walk(g,x,y,{unit:260});
+        if(!ok)[...box.children].forEach(c=>{if(c.innerHTML===pairHTML(x,y))c.classList.add('ok')});after()};box.appendChild(o)});
+      $('#ans').appendChild(box);
+    }else if(type==='plot'){
+      $('#q').innerHTML=`🎯 اضغط على مكان النقطة:<div class="bigpair" style="font-size:64px">${pairHTML(x,y)}</div>`;
+      g.clickPoints(async(a,b)=>{if(busy)return;g.hit.innerHTML='';const ok=a===x&&b===y;
+        if(ok){g.emoji(a,b,'💥',1.1);SFX.boom();done(true);await sleep(500);await walk(g,x,y,{unit:200})}
+        else{g.emoji(a,b,'🌊',.9);SFX.splash();done(false);await sleep(500);await walk(g,x,y,{unit:300})}
+        after()});
+    }else{
+      $('#q').innerHTML=`📍 أين تقع النقطة؟<div class="bigpair" style="font-size:64px">${pairHTML(x,y)}</div>`;
+      const box=document.createElement('div');box.className='opts';
+      ['q1','q2','q3','q4','xaxis','yaxis'].forEach(k=>{const o=document.createElement('button');o.className='opt small';o.textContent=WN[k];o.onclick=async()=>{if(busy)return;const w=where(x,y),ok=k===w;o.classList.add(ok?'ok':'bad');
+        if(!ok)[...box.children].forEach(c=>{if(c.textContent===WN[w])c.classList.add('ok')});
+        done(ok);await walk(g,x,y,{unit:220});if(w.startsWith('q'))g.showQ(w);after()};box.appendChild(o)});
+      $('#ans').appendChild(box);
+    }
+  }
+  ask();
+}
+
+/* ========== ٤) معركة السفن ========== */
+function placeFleet(R,lens){
+  for(let att=0;att<500;att++){
+    const ships=[],occ=new Set();let ok=true;
+    for(const L of lens){let placed=false;
+      for(let t=0;t<300&&!placed;t++){const h=Math.random()<.5;const x0=rnd(-R,h?R-L+1:R),y0=rnd(-R,h?R:R-L+1);
+        const cells=[];for(let k=0;k<L;k++)cells.push(h?[x0+k,y0]:[x0,y0+k]);
+        if(cells.some(([a,b])=>a===0&&b===0))continue;
+        const bad=cells.some(([a,b])=>{for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(occ.has((a+dx)+','+(b+dy)))return true;return false});
+        if(bad)continue;cells.forEach(([a,b])=>occ.add(a+','+b));ships.push({cells,hits:new Set(),sunk:false});placed=true}
+      if(!placed){ok=false;break}}
+    if(ok)return ships}
+  return [];
+}
+
+/* رسم سفينة مدمّرة غارقة مكان السفينة بعد إغراقها */
+async function drawWreckOn(g,layer,ship){
+  const s=g.s,xs=ship.cells.map(c=>c[0]),ys=ship.cells.map(c=>c[1]);
+  const L=ship.cells.length,horiz=ys.every(v=>v===ys[0]);
+  const [cx,cy]=g.P((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2);
+  const W=horiz?Math.max((L-1)*s+s*.95,s*1.4):Math.max(s*1.9,s*1.4),h=s*.6;
+  const outer=S('g',{transform:`translate(${cx},${cy})`},layer);
+  const G=S('g',{transform:'rotate(-10)'},outer);
+  // الماء
+  const wave=(yy,op)=>{let d=`M${-W/2-8},${yy}`;for(let k=0;k<6;k++){const x0=-W/2-8+k*(W+16)/6;d+=` Q${x0+(W+16)/12},${yy-7} ${x0+(W+16)/6},${yy}`}S('path',{d,fill:'none',stroke:'#bfe6ff','stroke-width':3,opacity:op,'stroke-linecap':'round'},G)};
+  // الصاري المكسور والعلم الممزق
+  S('line',{x1:-W*.08,y1:-h*.2,x2:-W*.12,y2:-h*1.7,stroke:'#3b2410','stroke-width':5,'stroke-linecap':'round'},G);
+  S('line',{x1:-W*.12,y1:-h*1.7,x2:W*.12,y2:-h*1.25,stroke:'#3b2410','stroke-width':4,'stroke-linecap':'round'},G);
+  S('path',{d:`M${-W*.12},${-h*1.65} l${-s*.42},${s*.08} l${s*.12},${s*.1} l${-s*.1},${s*.1} l${s*.38},${-s*.04} z`,fill:'#111',stroke:'#fff','stroke-width':1.5},G);
+  // جسم السفينة المائل
+  S('path',{d:`M${-W/2},${-h*.15} L${W/2},${-h*.55} L${W/2-h*.9},${h*.55} L${-W/2+h*.7},${h*.65} Z`,fill:'#7a4a22',stroke:'#2b1a0b','stroke-width':3,'stroke-linejoin':'round'},G);
+  S('path',{d:`M${-W/2+4},${h*.1} L${W/2-6},${-h*.3}`,stroke:'#c58a4a','stroke-width':3,opacity:.8},G);
+  // شق وثقوب
+  S('path',{d:`M${-W*.05},${-h*.3} l${s*.1},${h*.35} l${-s*.12},${h*.25} l${s*.1},${h*.3}`,fill:'none',stroke:'#1a0f05','stroke-width':3},G);
+  S('circle',{cx:W*.22,cy:-h*.05,r:s*.08,fill:'#1a0f05'},G);S('circle',{cx:-W*.28,cy:h*.2,r:s*.07,fill:'#1a0f05'},G);
+  wave(h*.5,1);wave(h*.85,.7);
+  // دخان
+  const smoke=S('g',{},G);[[0,-h*2.1,.17],[s*.15,-h*2.6,.13],[-s*.1,-h*3.0,.1]].forEach(([a,b,r])=>S('circle',{cx:W*.1+a,cy:b,r:s*r*2,fill:'#9aa4ad',opacity:.75},smoke));
+  // حركة الغرق
+  await tween(900,p=>{outer.setAttribute('transform',`translate(${cx},${cy+p*6}) scale(${.3+.7*Math.min(1,p*1.4)})`);smoke.setAttribute('opacity',Math.min(1,p*1.5))});
+}
+function sBattle(){
+  const R=5,LENS=[3,3,2,2,1,1];
+  let ships=placeFleet(R,LENS),shots=new Map(),g,sel={x:null,y:null},revealed=false;
+  const m=$('#main');
+  m.innerHTML=`<div class="stage"><section class="panel">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="font-size:30px;white-space:nowrap">⚔️ معركة السفن</h2><div id="tb"></div></div>
+    <div class="txt hint" style="font-size:24px">قل الزوج المرتب… <span class="cx">س</span> أولاً ثم <span class="cy">ص</span> 🏴‍☠️</div>
+    <div class="bigpair" id="bp" style="font-size:54px;padding-top:14px"></div>
+    <div id="pk"></div>
+    <div class="row"><button class="btn red" id="fire" disabled>🚀 أطلق!</button><button class="btn" id="nt" style="display:none">الدور التالي ←</button></div>
+    <div class="fb" id="fb" style="font-size:30px"></div>
+    <div id="bonus"></div>
+    <div class="card" style="padding:8px 14px;margin-top:auto"><div id="fleet" style="font-size:19px;font-weight:700"></div>
+    <div class="row" style="margin-top:6px"><button class="btn ghost sm" id="rev">👁 كشف الأسطول</button><button class="btn ghost sm" id="newF">🔁 أسطول جديد</button><button class="btn ghost sm" id="endB">🏁 إنهاء المعركة</button></div></div>
+  </section><section class="board" id="board"></section></div>`;
+  refreshTurn=updTurnBox;
+  $('#board').innerHTML='';g=Grid(R);$('#board').appendChild(g.svg);g.drawX();g.drawY();g.origin();g.quads(true);
+  const fleetL=S('g',{opacity:0},g.marks);const shotL=S('g',{},g.marks);
+  function drawFleetOutline(layer,ship,col){const xs=ship.cells.map(c=>c[0]),ys=ship.cells.map(c=>c[1]);const [a,b]=g.P(Math.min(...xs),Math.max(...ys));const w=(Math.max(...xs)-Math.min(...xs))*g.s,h=(Math.max(...ys)-Math.min(...ys))*g.s;
+    S('rect',{x:a-22,y:b-22,width:w+44,height:h+44,rx:22,fill:col,stroke:'#fff','stroke-width':2,opacity:.85},layer)}
+  ships.forEach(sh=>drawFleetOutline(fleetL,sh,'rgba(255,255,255,.18)'));
+  const drawWreck=(layer,ship)=>drawWreckOn(g,layer,ship);
+  function fleetInfo(){const left=ships.filter(s=>!s.sunk).length;
+    $('#fleet').innerHTML=`🏴‍☠️ ${ships.map(s=>`<span style="opacity:${s.sunk?.35:1};margin-inline-end:6px">${s.sunk?'☠️':'🚢'}<bdi class="num" dir="ltr">${'▮'.repeat(s.cells.length)}</bdi></span>`).join('')}<br>المتبقية: ${num(left)} من ${num(ships.length)} · 💥 إصابة +٢ · ☠️ إغراق +٣`}
+  fleetInfo();
+  const pk=Picker(R,st=>{sel=st;$('#bp').innerHTML=pairHTML(st.x,st.y);$('#fire').disabled=st.x===null||st.y===null});
+  $('#pk').appendChild(pk);
+  function newTurn(){$('#tb').innerHTML=turnHTML();pk.reset();$('#fb').textContent='';$('#bonus').innerHTML='';$('#nt').style.display='none';$('#fire').style.display='';$('#pk').style.display='';busy=false}
+  newTurn();
+  $('#nt').onclick=()=>{if(busy)return;nextTurn();newTurn()};
+  $('#fire').onclick=async()=>{
+    if(busy||sel.x===null||sel.y===null)return;const {x,y}=sel,key=x+','+y;
+    if(shots.has(key)){toast('أطلقتم هنا من قبل! اختاروا نقطة أخرى 🔁');SFX.bad();return}
+    busy=true;$('#fire').style.display='none';$('#pk').style.display='none';
+    const w=await walk(g,x,y,{unit:170,emoji:'🚀',dot:false});
+    await sleep(150);w.layer.remove();
+    const ship=ships.find(s=>s.cells.some(c=>c[0]===x&&c[1]===y));
+    if(ship){shots.set(key,'hit');ship.hits.add(key);SFX.boom();g.emoji(x,y,'💥',1.2,shotL);await sleep(600);
+      shotL.lastChild.remove();const fire=g.emoji(x,y,'🔥',.95,shotL);fire.dataset.k=key;
+      $('#fb').className='fb ok';$('#fb').innerHTML='💥 إصابة! +'+num(2);addPts(turn,2);
+      if(ship.hits.size===ship.cells.length){ship.sunk=true;await sleep(500);[...shotL.querySelectorAll('text')].forEach(t=>{if(ship.hits.has(t.dataset.k))t.remove()});await drawWreck(shotL,ship);SFX.win();$('#fb').innerHTML='☠️ أغرقتم سفينة كاملة! +'+num(2)+' +'+num(3);addPts(turn,3)}
+      fleetInfo();
+      // سؤال إضافي: أين تقع النقطة؟
+      const wq=where(x,y);
+      $('#bonus').innerHTML='<div style="font-size:24px;font-weight:900;margin-bottom:6px">⭐ سؤال إضافي (+١): أين تقع هذه النقطة؟</div>';
+      const box=document.createElement('div');box.className='opts';
+      ['q1','q2','q3','q4','xaxis','yaxis'].forEach(k=>{const o=document.createElement('button');o.className='opt small';o.style.fontSize='20px';o.textContent=WN[k];o.onclick=()=>{if(box.dataset.done)return;box.dataset.done=1;const ok=k===wq;o.classList.add(ok?'ok':'bad');if(ok){SFX.ok();addPts(turn,1)}else{SFX.bad();[...box.children].forEach(c=>{if(c.textContent===WN[wq])c.classList.add('ok')})}if(wq.startsWith('q')){g.showQ(wq);setTimeout(()=>g.showQ(wq,false),1500)}};box.appendChild(o)});
+      $('#bonus').appendChild(box);
+      if(ships.every(s=>s.sunk)){await sleep(900);modal('🎉 أغرقتم أسطول القراصنة كاملاً!',[{label:'إلى الختام 🏆',cls:'gold',fn:()=>go(5)}]);busy=false;return}
+    }else{
+      shots.set(key,'miss');SFX.splash();g.emoji(x,y,'🌊',.8,shotL);
+      // تلميح الرادار: المسافة لأقرب جزء غير مصاب
+      let d=99;ships.forEach(s=>s.cells.forEach(([a,b])=>{if(!s.hits.has(a+','+b))d=Math.min(d,Math.abs(a-x)+Math.abs(b-y))}));
+      const hint=d<=1?'🔥 ساخن جداً! سفينة ملاصقة تماماً':d<=2?'♨️ ساخن! السفينة قريبة':d<=4?'🌤️ دافئ… ابحثوا قريباً من هنا':'❄️ بارد! السفن بعيدة عن هنا';
+      $('#fb').className='fb bad';$('#fb').innerHTML='🌊 في الماء! <span style="color:var(--gold)">رادار: '+hint+'</span>';
+    }
+    $('#nt').style.display='';busy=false;
+  };
+  $('#rev').onclick=()=>{revealed=!revealed;fleetL.setAttribute('opacity',revealed?1:0);$('#rev').textContent=revealed?'🙈 إخفاء الأسطول':'👁 كشف الأسطول'};
+  $('#newF').onclick=()=>modal('بدء أسطول جديد؟ (النقاط تبقى كما هي)',[{label:'نعم',cls:'green',fn:()=>go(4)},{label:'إلغاء',cls:'ghost'}]);
+  $('#endB').onclick=()=>modal('إنهاء المعركة والذهاب إلى الختام؟',[{label:'نعم 🏆',cls:'gold',fn:()=>go(5)},{label:'إلغاء',cls:'ghost'}]);
+}
+
+/* ========== ٥) الختام ========== */
+function sEnd(){
+  refreshTurn=()=>{};
+  const ranked=teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
+  const top=ranked[0].score,winners=ranked.filter(t=>t.score===top);
+  const medals=['🥇','🥈','🥉','🏅'];
+  const m=$('#main');
+  m.innerHTML=`<div class="stage"><section class="panel">
+    <h2>🏆 ${winners.length>1?'تعادل! الفائزون':'الفريق الفائز'}</h2>
+    <div class="row"><button class="btn gold" id="again">↺ لعبة جديدة</button><button class="btn ghost" id="backB">⚔️ معركة أخرى</button></div>
+    <div class="card podium" style="font-size:26px">${ranked.map((t,k)=>`<div style="color:${t.color}">${medals[Math.min(k,3)]} ${t.name} — ${num(t.score)} نقطة</div>`).join('')}</div>
+    <div class="card txt" style="font-size:24px">
+      <div>💬 <b>عبّر عن فهمك:</b></div>
+      <div>هل النقطة ${pairHTML(-5,0)} والنقطة ${pairHTML(0,-5)} تقعان على المحور نفسه؟</div>
+      <button class="btn ghost" id="showAns" style="margin-top:8px">👁 الإجابة</button>
+      <div id="ansT" style="display:none;margin-top:8px;color:var(--gold)">لا ❌<br>${pairHTML(-5,0)} على <b class="cx">المحور السيني</b> لأن ص = ٠<br>${pairHTML(0,-5)} على <b class="cy">المحور الصادي</b> لأن س = ٠</div>
+    </div>
+  </section><section class="board" style="flex-direction:column;gap:12px;align-items:stretch;justify-content:safe center;overflow-y:auto">
+    <h2 style="text-align:center">📌 تذكّر</h2>
+    <div class="card txt" style="font-size:28px;text-align:center">الزوج المرتب ${pairHTML(1,2).replace(num(1),'<b>س</b>').replace(num(2),'<b>ص</b>')}<br><span style="font-size:24px">أولاً <span class="cx">س</span>: يمين/يسار ← ثم <span class="cy">ص</span>: أعلى/أسفل</span></div>
+    <div class="summary">
+      <div class="card" style="border-color:#4dabf7">الربع الثاني<br>س ➖ ، ص ➕</div>
+      <div class="card" style="border-color:#51cf66">الربع الأول<br>س ➕ ، ص ➕</div>
+      <div class="card" style="border-color:#cc5de8">الربع الثالث<br>س ➖ ، ص ➖</div>
+      <div class="card" style="border-color:#ff922b">الربع الرابع<br>س ➕ ، ص ➖</div>
+    </div>
+    <div class="summary">
+      <div class="card" style="border-color:var(--x);text-align:center;white-space:nowrap">على <span class="cx">المحور السيني</span><br><b>ص = ٠</b></div>
+      <div class="card" style="border-color:var(--y);text-align:center;white-space:nowrap">على <span class="cy">المحور الصادي</span><br><b>س = ٠</b></div>
+    </div>
+  </section></div>`;
+  $('#showAns').onclick=()=>{$('#ansT').style.display='block'};
+  $('#again').onclick=askRestart;$('#backB').onclick=()=>go(4);
+  SFX.win();
+  for(let k=0;k<120;k++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=COLORS[k%4];c.style.animationDuration=(2+Math.random()*2.5)+'s';c.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),5200)}
+}
+
+/* ========== أزرار الشريط العلوي ========== */
+$('#sndBtn').onclick=()=>{soundOn=!soundOn;$('#sndBtn').textContent=soundOn?'🔊':'🔇';if(soundOn)SFX.tick()};
+$('#fsBtn').onclick=()=>{try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>toast('ملء الشاشة غير متاح هنا'));else document.exitFullscreen()}catch(e){toast('ملء الشاشة غير متاح هنا')}};
+$('#restartBtn').onclick=()=>{if(teams.length)askRestart();else go(0)};
+let timerH=null;
+$('#timerBtn').onclick=()=>{const b=$('#timerBtn');if(timerH){clearInterval(timerH);timerH=null;b.className='';b.textContent='⏱ ٣٠';return}
+  let t=30;b.className='run';b.textContent='⏱ '+ar(t);ac();
+  timerH=setInterval(()=>{t--;b.textContent='⏱ '+ar(t);if(t<=5&&t>0)SFX.tick();if(t<=0){clearInterval(timerH);timerH=null;b.className='end';b.textContent='⏰ انتهى!';SFX.bad();setTimeout(()=>{b.className='';b.textContent='⏱ ٣٠'},3000)}},1000)};
+
+go(0);
+</script>
+</body>
+</html>
